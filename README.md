@@ -94,6 +94,30 @@ Speeds come from third-party tests on different machines, so only compare figure
 - [`bonsai-2`](https://ollama.com/library/bonsai-2) is a recent family with a compact format: its 9B model is a 3.2 GB download and its 27B model 8.3 GB. We found no CPU test of it, so try it before you rely on it.
 - The newest large releases do not fit in 16 GB: for example `qwen4` (37 GB) and `mistral-5-nano` (53 GB).
 
+## Example prompts
+
+Pass a prompt on the command line to get one answer, or type it in a chat session:
+
+```bash
+docker compose exec ollama ollama run qwen3.5:4b --think=false "Explain Docker volumes in two sentences."
+```
+
+| Task | Prompt |
+| --- | --- |
+| Explain | `Explain what a REST API is to a beginner, in three sentences.` |
+| Summarise | `Summarise this text in three bullet points: <paste text>` |
+| Rewrite | `Rewrite this email to be polite and concise: <paste email>` |
+| Proofread | `Fix the spelling and grammar, and change nothing else: <paste text>` |
+| Translate | `Translate into French: The meeting is moved to Friday morning.` |
+| Write code | `Write a Python function that checks whether a string is a palindrome.` |
+| Explain an error | `What does this error mean, and how do I fix it? <paste error>` |
+| Shell help | `Give the Linux command that lists the 10 largest files in a folder.` |
+| Extract data | `Extract the name, date and amount from this text as JSON: <paste text>` |
+| Classify | `Is this review positive, negative or neutral? Answer with one word: <paste review>` |
+| Brainstorm | `Suggest five names for a home server project.` |
+
+Short, specific prompts work best with small models: say what you want, in which format and how long. Check facts, code and commands before you rely on them.
+
 ## Using the API
 
 The API is available on the host at `http://127.0.0.1:11434`.
@@ -131,7 +155,7 @@ See the [API documentation](https://github.com/ollama/ollama/blob/main/docs/api.
 
 ### Local settings
 
-Docker Compose reads a `.env` file in the repository root. Git ignores it. All of these variables are optional:
+Docker Compose reads a `.env` file in the repository root. Git ignores it. To create one with the defaults, run `cp .env.example .env`. All of these variables are optional:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
