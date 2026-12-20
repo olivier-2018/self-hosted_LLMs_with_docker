@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ollama data: models and the private key Ollama generates. Keep only the folder.
+/ollama-storage/*
+!/ollama-storage/.gitkeep

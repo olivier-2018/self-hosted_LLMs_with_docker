@@ -1,0 +1,12 @@
+# NVIDIA GPU override. Use together with docker-compose.yaml:
+#   docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d
+# The host needs the NVIDIA driver and the NVIDIA Container Toolkit.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
