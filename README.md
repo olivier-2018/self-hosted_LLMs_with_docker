@@ -60,6 +60,40 @@ docker compose exec ollama ollama run llama3.2:1b
 
 Type `/bye` to leave.
 
+## Models for a CPU-only machine with up to 16 GB RAM
+
+*Last researched: 20 December 2026. New models appear often, so check the [Ollama library](https://ollama.com/library) for changes.*
+
+**Start with `qwen3.5:4b`.** It is a good balance of quality and speed on a CPU. Move up to `qwen3.5:9b` for better answers, or down to `lfm3:1.7b` for faster ones.
+
+| Model | Download | Why pick it | Measured CPU speed (tokens/s) |
+| --- | --- | --- | --- |
+| `lfm3:1.7b` | 1.1–1.7 GB | Very light and fast, for simple tasks. One of the newest small models | 13.4 ¹ |
+| `granite4.2:3b` | 2.2 GB | Scored highest of the small models in one test ¹. Apache 2.0 licence | 7.0 ¹ |
+| `qwen3.5:4b` | 3.3–4.0 GB | **Recommended default.** Also reads images | 15.7 ² / 4.2 ³ |
+| `gemma4:e2b` | 4.6–7.5 GB | Good answers at moderate speed. Also reads images | 7.1 ³ |
+| `lfm2.5:8b` | 5.2 GB | Built for tool calling on consumer hardware | Not found |
+| `granite4.2:8b` | 5.3 GB | Larger Granite model. Apache 2.0 licence | Not found |
+| `qwen3.5:9b` | 6.6–7.6 GB | **Best quality for everyday use.** Also reads images | 8.7 ² |
+| `gemma4:e4b` | 6.6–9.5 GB | Strong answers, but slow. Also reads images | 3.9 ³ |
+
+Speeds come from third-party tests on different machines, so only compare figures with the same number. We have not reproduced them.
+
+1. [Second Talent](https://www.secondtalent.com/resources/best-small-language-models-slms-with-open-source-development/): laptop with an Intel i7-1260P and 16 GB RAM, using Ollama
+2. [Van de Blaak](https://www.vandeblaak.com/blog/lokaal-ai-model-laptop/?lang=en): high-end laptop with an Intel i9-13980HX and 16 GB RAM, GPU switched off, using Ollama
+3. [AI Tool Labs](https://aitoollabs.dev/posts/best-small-llm-for-cpu/): old 2-core Intel i5-7200U laptop, using llama.cpp
+
+### Tips for CPU use
+
+- **Turn thinking off** for quick answers. Some models, including Qwen3.5, reason at length before they reply, which can take minutes on a CPU. In `ollama run`, type `/set nothink`. In API calls to `/api/generate` or `/api/chat`, add `"think": false`.
+- **Leave memory free.** A model needs RAM beyond its file, and more as the context grows. On a 16 GB machine, stay with models under about 8 GB, and on an 8 GB machine, under about 4 GB.
+- **Under WSL2**, Linux only gets part of the PC's RAM by default. Check with `free -h`, and raise the limit in `.wslconfig` if needed.
+
+### Also worth knowing
+
+- [`bonsai-2`](https://ollama.com/library/bonsai-2) is a recent family with a compact format: its 9B model is a 3.2 GB download and its 27B model 8.3 GB. We found no CPU test of it, so try it before you rely on it.
+- The newest large releases do not fit in 16 GB: for example `qwen4` (37 GB) and `mistral-5-nano` (53 GB).
+
 ## Using the API
 
 The API is available on the host at `http://127.0.0.1:11434`.
