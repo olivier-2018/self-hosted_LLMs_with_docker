@@ -1,0 +1,31 @@
+# Ollama, CPU only (works on any machine).
+#   docker compose up -d
+# With an NVIDIA GPU, add the override file:
+#   docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d
+# If your user or group ID is not 1000 (check with `id`), set both:
+#   OLLAMA_UID=$(id -u) OLLAMA_GID=$(id -g) docker compose up -d
+services:
+  ollama:
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    # Runs as your host user, so the files in ./ollama-storage belong to you.
+    user: "${OLLAMA_UID:-1000}:${OLLAMA_GID:-1000}"
+    restart: unless-stopped
+    environment:
+      HOME: /data
+    ports:
+      # The Ollama API has no authentication, so it is published on the host's
+      # loopback interface only. Do not change this to 0.0.0.0 without putting
+      # an authenticating reverse proxy or a firewall in front of it.
+      - "127.0.0.1:11434:11434"
+    volumes:
+      # Models are stored in ./ollama-storage/models.
+      - ./ollama-storage:/data/.ollama
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
