@@ -1,0 +1,45 @@
+version: 2
+
+# Weekly update PRs. A new release must be 7 days old before it is proposed, so
+# a hijacked release has time to be noticed and pulled.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # pyproject.toml and uv.lock (the pre-commit install used locally and in CI).
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python-tooling:
+        patterns: ["*"]
+
+  # Hook versions in .pre-commit-config.yaml.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit-hooks:
+        patterns: ["*"]
+
+  # Image tag and digest in docker-compose.yaml (added by the Ollama PR). Until
+  # that file exists, Dependabot reports "no files found" for this entry.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

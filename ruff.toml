@@ -1,0 +1,22 @@
+# Ruff lints and formats Python. There is no Python code in this repository yet,
+# so the hooks do nothing until the first .py file is added.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = [
+  "E", "W",  # pycodestyle
+  "F",       # pyflakes
+  "I",       # import order
+  "B",       # likely bugs (flake8-bugbear)
+  "S",       # security (flake8-bandit)
+  "UP",      # outdated syntax
+  "SIM",     # simplifications
+  "C4",      # comprehensions
+  "PTH",     # pathlib instead of os.path
+  "RUF",     # Ruff's own rules
+]
+
+[lint.per-file-ignores]
+# Asserts are how tests work.
+"tests/**" = ["S101"]
