@@ -61,7 +61,7 @@ The pipeline itself is hardened:
 - Every action is pinned to a full commit SHA, and checkout does not keep credentials.
 - gitleaks and Trivy are official release binaries, checked against a SHA-256 value kept in the workflow.
 - No security step may fail silently (`continue-on-error` is not used).
-- Dependabot proposes updates weekly, for releases at least 7 days old. Changes to `.github/` and the scanner settings need the code owner's review (see `.github/CODEOWNERS`).
+- Dependabot proposes updates weekly, for releases at least 7 days old.
 
 The settings a maintainer must apply on GitHub, such as branch protection, are listed in [CONTRIBUTING.md](CONTRIBUTING.md).
 

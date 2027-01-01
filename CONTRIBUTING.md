@@ -47,7 +47,6 @@ CI also runs every Monday, because new vulnerabilities are published without any
 - Never commit a secret. If one is committed by mistake, treat it as leaked: rotate it first, then remove it from the history.
 - Do not skip hooks with `--no-verify`, and do not add `continue-on-error` to a security step.
 - A Trivy finding you accept goes in `.trivyignore`, with a reason and an expiry date.
-- Changes to `.github/` need a review by a maintainer.
 
 ## Updating the pinned versions
 
@@ -68,6 +67,6 @@ The 7-day wait is a default, not a rule against fixes. Take a release right away
 
 These cannot be set from a file in the repository. In GitHub, under Settings:
 
-- Branches: protect `main`. Require a pull request, the four CI checks to pass, up-to-date branches and resolved conversations. Block force pushes and deletion, and apply the rules to administrators. Also require review from Code Owners (see `.github/CODEOWNERS`): the scanner settings, such as `.trivyignore`, can otherwise be weakened in a PR without touching the workflow. As the only maintainer you cannot approve your own PR, so add a second reviewer or keep this rule off until you have one.
+- Branches: protect `main`. Require a pull request, the four CI checks to pass, up-to-date branches and resolved conversations. Block force pushes and deletion, and apply the rules to administrators. Do not require an approving review: a single maintainer cannot approve their own PR, so the CI checks are the gate.
 - Code security: enable Dependabot alerts and security updates, secret scanning with push protection, and private vulnerability reporting.
 - Actions: set the default workflow token to read-only, allow only the actions CI uses (`actions/*` and `astral-sh/setup-uv`), and turn on "Require actions to be pinned to a full-length commit SHA", which makes GitHub refuse any workflow that uses a tag instead.
