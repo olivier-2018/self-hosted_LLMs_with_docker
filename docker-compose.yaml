@@ -21,6 +21,8 @@ services:
     volumes:
       # Models are stored in ./ollama-storage/models.
       - ./ollama-storage:/data/.ollama
+    networks:
+      - selfhosted-llm
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
@@ -30,3 +32,12 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+
+# Created by this file on `docker compose up` and removed by `docker compose down`.
+networks:
+  selfhosted-llm:
+    name: selfhosted-LLM
+    driver: bridge
+    external: false
+    # Other Compose projects can join it with `external: true` and then reach
+    # Ollama at http://ollama:11434.
