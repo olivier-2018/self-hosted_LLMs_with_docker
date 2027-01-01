@@ -1,0 +1,213 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, because new vulnerabilities are published without any code change.
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+# Nothing is allowed by default. Each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint, format and workflow checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+
+      # Fails if uv.lock is out of date with pyproject.toml, and checks every
+      # package against the hash in uv.lock. Python is never downloaded: the
+      # interpreter from the step above is used.
+      - name: Install pre-commit
+        env:
+          UV_PYTHON_DOWNLOADS: never
+        run: uv sync --locked
+
+      # gitleaks has its own job (it needs the full history) and zizmor runs in
+      # the next step (it needs a token). no-commit-to-branch only makes sense
+      # on a developer's machine.
+      - name: Run the pre-commit hooks on all files
+        env:
+          SKIP: gitleaks,no-commit-to-branch,zizmor
+        run: uv run --no-sync pre-commit run --all-files --show-diff-on-failure --color always
+
+      # zizmor also checks online that each pinned action hash is a real release
+      # of that action. The token is only visible to this one step and is
+      # read-only.
+      - name: Audit the workflows for security problems (zizmor)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-sync pre-commit run zizmor --all-files --color always
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Official release binary, checked against a checksum pinned in this file.
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --fail --silent --show-error --location \
+            --output "${RUNNER_TEMP}/gitleaks.tar.gz" "${url}"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/gitleaks.tar.gz" | sha256sum --check --strict
+          mkdir "${RUNNER_TEMP}/gitleaks"
+          tar -xzf "${RUNNER_TEMP}/gitleaks.tar.gz" -C "${RUNNER_TEMP}/gitleaks" gitleaks
+
+      # Fails the job if any commit contains a secret. Secret values are
+      # redacted in the log.
+      - name: Scan the git history
+        run: '"${RUNNER_TEMP}/gitleaks/gitleaks" git --redact --verbose --no-banner .'
+
+  trivy:
+    name: Vulnerability and misconfiguration scan (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Official release binary, checked against a checksum pinned in this file.
+      - name: Install Trivy
+        run: |
+          set -euo pipefail
+          url="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --fail --silent --show-error --location \
+            --output "${RUNNER_TEMP}/trivy.tar.gz" "${url}"
+          echo "${TRIVY_SHA256}  ${RUNNER_TEMP}/trivy.tar.gz" | sha256sum --check --strict
+          mkdir "${RUNNER_TEMP}/trivy"
+          tar -xzf "${RUNNER_TEMP}/trivy.tar.gz" -C "${RUNNER_TEMP}/trivy" trivy
+
+      # Only findings that have a fix available fail the job. Reviewed
+      # exceptions go in .trivyignore, with a reason and an expiry date.
+      - name: Scan the repository files
+        run: >-
+          "${RUNNER_TEMP}/trivy/trivy" fs
+          --scanners vuln,secret,misconfig
+          --severity HIGH,CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          --skip-dirs ollama-storage
+          --no-progress
+          .
+
+      # Scans every image named in a Compose file. Does nothing until one exists.
+      - name: Scan the container images
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(docker-compose*.yaml docker-compose*.yml compose*.yaml compose*.yml)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Compose files found. Skipping the image scan."
+            exit 0
+          fi
+          mapfile -t images < <(sed -nE 's/^[[:space:]]+image:[[:space:]]*([^[:space:]#]+).*$/\1/p' "${files[@]}" | tr -d "\"'" | sort -u)
+          if [ "${#images[@]}" -eq 0 ]; then
+            echo "::error::Compose files exist, but no 'image: name:tag@sha256:...' line was found. Write each image on one line."
+            exit 1
+          fi
+          status=0
+          for image in "${images[@]}"; do
+            if [[ ! "${image}" =~ ^[a-z0-9][a-zA-Z0-9._/:@-]*$ ]]; then
+              echo "::error::An image reference in a Compose file is not a plain name, tag and digest."
+              status=1
+              continue
+            fi
+            if [[ "${image}" != *@sha256:* ]]; then
+              echo "::error::An image in a Compose file is not pinned by digest (name:tag@sha256:...)."
+              status=1
+              continue
+            fi
+            echo "Scanning ${image}"
+            "${RUNNER_TEMP}/trivy/trivy" image \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              --no-progress \
+              "${image}" || status=1
+          done
+          exit "${status}"
+
+  compose:
+    name: Validate Compose files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only parses and resolves the files. Starts nothing.
+      - name: Check that the Compose files are valid
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          base=""
+          for candidate in docker-compose.yaml docker-compose.yml compose.yaml compose.yml; do
+            if [ -f "${candidate}" ]; then
+              base="${candidate}"
+              break
+            fi
+          done
+          if [ -z "${base}" ]; then
+            echo "No Compose file found. Skipping."
+            exit 0
+          fi
+          env_args=()
+          if [ -f .env.example ]; then
+            env_args=(--env-file .env.example)
+          fi
+          docker compose "${env_args[@]}" -f "${base}" config --quiet
+          # Override files such as docker-compose.gpu.yaml, checked on top of the base file.
+          for override in docker-compose.*.yaml docker-compose.*.yml compose.*.yaml compose.*.yml; do
+            docker compose "${env_args[@]}" -f "${base}" -f "${override}" config --quiet
+          done
