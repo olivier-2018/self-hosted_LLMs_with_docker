@@ -6,3 +6,42 @@
 #
 #   # Reason: the affected feature is not used. Reviewed by <name> on <date>.
 #   CVE-2099-12345 exp:2027-06-30
+
+# Reason: CVE-2026-150246 in shadow-utils (packages login and passwd) in the
+# Ollama base image (Ubuntu 24.04). It is a local privilege escalation that needs
+# a privileged process to pass attacker-controlled text to usermod, for example
+# AccountsService. That service is not in this container, which also runs as
+# non-root with no-new-privileges and all capabilities dropped. Ubuntu fixed it
+# in 1:4.13+dfsg1-4ubuntu3.4, but the Ollama images 0.40.25 and 0.40.26 still
+# ship 1:4.13+dfsg1-4ubuntu3.2. Advisory:
+# https://avd.aquasec.com/nvd/2026/cve-2026-150246/
+# Reviewed by olivier-2018 on 2027-01-01.
+#
+# How to check whether a newer Ollama image has the fix:
+#
+# 1. List the newest Ollama releases. Ignore the "-rc" ones, which are previews:
+#      git ls-remote --tags --refs https://github.com/ollama/ollama \
+#        | sed 's#.*refs/tags/##' | grep -v -- '-rc' | sort -V | tail -n 5
+#
+# 2. Get the digest of the image you want to test (the line starting with
+#    "Digest:" at the top of the output, not the per-platform ones):
+#      docker buildx imagetools inspect ollama/ollama:<version>
+#
+# 3. Scan that image from a folder OTHER than this repository. Trivy reads
+#    .trivyignore from the folder it runs in, so running it here would hide
+#    the CVE and wrongly look clean. Use the same options as CI:
+#      cd ~
+#      trivy image --severity HIGH,CRITICAL --ignore-unfixed --show-suppressed \
+#        ollama/ollama:<version>@sha256:<digest>
+#
+#    The CVE is fixed if "CVE-2026-150246" is no longer in the result. A quicker
+#    check on an image you have already pulled is to read the package versions.
+#    Version 1:4.13+dfsg1-4ubuntu3.4 or newer is fixed:
+#      docker run --rm --entrypoint dpkg-query ollama/ollama:<version> \
+#        -W -f='${Package} ${Version}\n' login passwd
+#
+# 4. If it is fixed: update the image line in docker-compose.yaml (version and
+#    digest together), delete the entry below, and push. CI must pass without it.
+#    If it is not fixed by the expiry date, repeat the review. Then either renew
+#    the date (and the "Reviewed by" line) or update the image.
+CVE-2026-150246 exp:2027-02-01

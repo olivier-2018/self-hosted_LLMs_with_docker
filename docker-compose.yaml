@@ -1,0 +1,43 @@
+# Ollama, CPU only (works on any machine).
+#   docker compose up -d
+# With an NVIDIA GPU, add the override file:
+#   docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d
+# If your user or group ID is not 1000 (check with `id`), set both:
+#   OLLAMA_UID=$(id -u) OLLAMA_GID=$(id -g) docker compose up -d
+services:
+  ollama:
+    container_name: ollama
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    # Runs as your host user, so the files in ./ollama-storage belong to you.
+    user: "${OLLAMA_UID:-1000}:${OLLAMA_GID:-1000}"
+    restart: unless-stopped
+    environment:
+      HOME: /data
+    ports:
+      # The Ollama API has no authentication, so it is published on the host's
+      # loopback interface only. Do not change this to 0.0.0.0 without putting
+      # an authenticating reverse proxy or a firewall in front of it.
+      - "127.0.0.1:11434:11434"
+    volumes:
+      # Models are stored in ./ollama-storage/models.
+      - ./ollama-storage:/data/.ollama
+    networks:
+      - selfhosted-llm
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+# Created by this file on `docker compose up` and removed by `docker compose down`.
+networks:
+  selfhosted-llm:
+    name: selfhosted-LLM
+    driver: bridge
+    external: false
+    # Other Compose projects can join it with `external: true` and then reach
+    # Ollama at http://ollama:11434.
