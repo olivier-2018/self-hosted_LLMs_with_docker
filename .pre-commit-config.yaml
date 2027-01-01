@@ -46,6 +46,14 @@ repos:
       - id: yamllint
         args: [--strict]
 
+  # Docker Compose files: structure, checked against the Compose specification
+  # schema (no Docker needed). It only runs on files named like docker-compose*.yml
+  # or compose*.yaml. CI also runs `docker compose config`, which is stricter.
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c # 0.40.0
+    hooks:
+      - id: check-compose-spec
+
   # Markdown style. Settings: .markdownlint-cli2.yaml
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: f9ea9a3fc0aa417e7aa0eef0d2477acbc75278c3 # v0.25.0
