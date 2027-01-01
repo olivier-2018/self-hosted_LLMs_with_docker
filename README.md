@@ -1,13 +1,69 @@
 # self-hosted_LLMs_with_docker
 
-## Requirements
+## Get started
 
-To work on this repository you need:
+This repository has "repo hygiene" checks: automatic checks on file format, security and secrets. They run on your machine before a commit and a push (pre-commit checks), and again on GitHub for every pull request (CI pipeline checks). Both use the same tools, so a problem that CI would find can be found and fixed on your machine first.
 
-- [uv](https://docs.astral.sh/uv/), which installs the pinned Python tools (`uv sync --locked`).
+### Requirements
+
+- [Git](https://git-scm.com) and a shell.
+- [uv](https://docs.astral.sh/uv/), which installs the pinned Python tools (and Python itself, if needed) from `uv.lock`.
 - [Trivy](https://trivy.dev), installed on your machine, for the scan that runs before `git push`. On Ubuntu and Debian it can be installed with `apt`, see the [Trivy installation guide](https://trivy.dev/latest/getting-started/installation/). Without Trivy, push with `SKIP=trivy-fs git push`. CI runs the same scan anyway.
 
-How to set up the hooks is described in [CONTRIBUTING.md](CONTRIBUTING.md).
+### Set up the checks
+
+Run these once per clone:
+
+```bash
+uv sync --locked            # creates .venv with the pinned tools
+uv run pre-commit install   # installs the Git hooks (on commit and on push)
+```
+
+Run every check on every file at any time:
+
+```bash
+uv run pre-commit run --all-files
+```
+
+The first run downloads the hook tools, so it takes a few minutes. Details, and how to update the pinned versions, are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Pre-commit checks
+
+The hooks are set up in `.pre-commit-config.yaml`. Each hook repository is pinned to a commit, so a tool cannot change under you.
+
+| When | What is checked | Tool |
+| --- | --- | --- |
+| Commit | Secrets in your changes | [gitleaks](https://github.com/gitleaks/gitleaks) |
+| Commit | Direct commits to `main` or `master` are blocked | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) |
+| Commit | Private keys, files over 500 kB (keeps model files out of Git), merge conflict markers, file name case clashes | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) |
+| Commit | YAML syntax, line endings, trailing whitespace and the final newline (fixed for you) | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) |
+| Commit | Python lint, security rules and format | [Ruff](https://github.com/astral-sh/ruff) |
+| Commit | YAML and Markdown style | [yamllint](https://github.com/adrienverge/yamllint), [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) |
+| Commit | GitHub Actions syntax and security | [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://github.com/zizmorcore/zizmor) |
+| Push | Fixable HIGH and CRITICAL vulnerabilities, misconfigurations and secrets | [Trivy](https://trivy.dev) |
+
+If a hook changes a file, the commit stops. Check the change, add the file again with `git add`, and repeat the commit. Do not skip the hooks with `--no-verify`.
+
+## CI pipeline checks
+
+The workflow is `.github/workflows/ci.yml`. It runs on every pull request, on every push to `main`, every Monday (new vulnerabilities are published without any code change) and when started by hand. It repeats the checks above, and adds checks that only make sense on the server:
+
+| Job | What it does |
+| --- | --- |
+| `lint` | Runs all the pre-commit hooks on all files, with the tools from `uv.lock`. zizmor runs as its own step. |
+| `gitleaks` | Scans the full git history for secrets, not only the latest changes. |
+| `trivy` | Scans the files for vulnerabilities, misconfigurations and secrets. Then scans every container image named in the Compose files. The job fails on a fixable HIGH or CRITICAL finding, on an image without an `@sha256:` digest, and if it finds no image. |
+| `compose` | Checks that the Compose files are valid, using `.env.example`. |
+
+The pipeline itself is hardened:
+
+- The workflow token has no permissions by default, and each job only gets read access to the code.
+- Every action is pinned to a full commit SHA, and checkout does not keep credentials.
+- gitleaks and Trivy are official release binaries, checked against a SHA-256 value kept in the workflow.
+- No security step may fail silently (`continue-on-error` is not used).
+- Dependabot proposes updates weekly, for releases at least 7 days old. Changes to `.github/` and the scanner settings need the code owner's review (see `.github/CODEOWNERS`).
+
+The settings a maintainer must apply on GitHub, such as branch protection, are listed in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Pinned tool versions
 
