@@ -1,0 +1,15 @@
+# Files that decide what the security checks do. A change to any of them can
+# weaken a check without touching the workflow, so the maintainer reviews them.
+# Works together with the branch protection setting "Require review from Code
+# Owners" (see CONTRIBUTING.md).
+/.github/                  @olivier-2018
+/.pre-commit-config.yaml   @olivier-2018
+/.trivyignore              @olivier-2018
+/.gitleaks.toml            @olivier-2018
+/.gitleaksignore           @olivier-2018
+/trivy.yaml                @olivier-2018
+/pyproject.toml            @olivier-2018
+/uv.lock                   @olivier-2018
+/ruff.toml                 @olivier-2018
+/.yamllint.yaml            @olivier-2018
+/.markdownlint-cli2.yaml   @olivier-2018
