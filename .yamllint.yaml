@@ -1,0 +1,16 @@
+extends: default
+
+rules:
+  # Compose files and most configs do not start with `---`.
+  document-start: disable
+  # GitHub Actions uses `on:` as a key. Only check values such as `yes`/`no`.
+  truthy:
+    check-keys: false
+  # One space before `# v1.2.3` comments, as Dependabot writes them.
+  comments:
+    min-spaces-from-content: 1
+  # Image lines with a digest are long and cannot be wrapped.
+  line-length:
+    max: 140
+    allow-non-breakable-words: true
+    allow-non-breakable-inline-mappings: true

@@ -1,0 +1,8 @@
+# Trivy findings that were reviewed and accepted. Keep this file empty unless
+# there is no fix available or the finding cannot be exploited here.
+#
+# One finding per line. Every entry needs a reason and an expiry date, so that
+# it gets reviewed again. Example:
+#
+#   # Reason: the affected feature is not used. Reviewed by <name> on <date>.
+#   CVE-2099-12345 exp:2027-06-30

@@ -1,0 +1,9 @@
+config:
+  default: true
+  # Tables and command examples are easier to read on one long line.
+  MD013: false
+
+# Only lint our own files.
+ignores:
+  - ollama-storage/**
+  - node_modules/**
