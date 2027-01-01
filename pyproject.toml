@@ -1,0 +1,23 @@
+# Python is only used for developer tooling here (the Git hooks). The service
+# itself is Ollama in Docker. Everything is pinned in uv.lock, with hashes.
+#
+#   uv sync --locked         install the tools into .venv, exactly as locked
+#   uv lock --upgrade        update uv.lock (then review the diff)
+[project]
+name = "self-hosted-llms-with-docker"
+version = "0.0.0"
+description = "Run Ollama in Docker. Python is only used for developer tooling."
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pre-commit>=4.0",
+]
+
+[tool.uv]
+# This is not a package, so there is nothing to build or install.
+package = false
+# Do not pick up a release that is less than a week old. A hijacked release
+# has time to be noticed and pulled before it reaches this project.
+exclude-newer = "7 days"
