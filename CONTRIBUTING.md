@@ -35,6 +35,7 @@ Install [Trivy](https://trivy.dev) as well if you want the scan that runs before
 | Commit | Private keys, large files (over 500 kB), merge markers, line endings | pre-commit-hooks |
 | Commit | Direct commits to `main` are blocked | pre-commit-hooks |
 | Commit | Python lint, security rules and format | Ruff |
+| Commit | Docker Compose file structure | check-jsonschema |
 | Commit | YAML and Markdown style | yamllint, markdownlint |
 | Commit | GitHub Actions syntax and security | actionlint, zizmor |
 | Push | Vulnerabilities, misconfigurations and secrets | Trivy |

@@ -38,6 +38,7 @@ The hooks are set up in `.pre-commit-config.yaml`. Each hook repository is pinne
 | Commit | Private keys, files over 500 kB (keeps model files out of Git), merge conflict markers, file name case clashes | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) |
 | Commit | YAML syntax, line endings, trailing whitespace and the final newline (fixed for you) | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) |
 | Commit | Python lint, security rules and format | [Ruff](https://github.com/astral-sh/ruff) |
+| Commit | Docker Compose file structure, checked against the Compose specification | [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema) |
 | Commit | YAML and Markdown style | [yamllint](https://github.com/adrienverge/yamllint), [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) |
 | Commit | GitHub Actions syntax and security | [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://github.com/zizmorcore/zizmor) |
 | Push | Fixable HIGH and CRITICAL vulnerabilities, misconfigurations and secrets | [Trivy](https://trivy.dev) |
@@ -78,6 +79,7 @@ The Git hooks and the CI pipeline use pinned versions of every tool, so that a t
 | [gitleaks](https://github.com/gitleaks/gitleaks) | Secret scanning (hook and CI) | v8.30.1 | 2026-03-21 | Build and report-template maintenance. No security fix is listed. |
 | [Ruff](https://github.com/astral-sh/ruff) | Python lint, security rules and format | v0.17.8 | 2026-12-17 | Rule categories are updated, and several rules are now on by default (E713, E714, PTH201, RUF021, RUF105, RUF201). |
 | [yamllint](https://github.com/adrienverge/yamllint) | YAML style | v1.38.0 | 2026-01-13 | Python 3.14 support, gitignore-style `ignore` handling, and a new `quote-type: consistent` option. |
+| [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema) | Docker Compose structure (`check-compose-spec` hook) | 0.40.0 | 2026-11-28 | Release notes not read yet. The date comes from a third-party package page, so check both before the next update. |
 | [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | Markdown style | v0.25.0 | 2026-12-18 | A `--no-modules` option, `inherit` in overrides, and dependency updates. |
 | [actionlint](https://github.com/rhysd/actionlint) | GitHub Actions syntax | v1.7.12 | 2026-03-30 | Checks `on.schedule` timezones and `environment.deployment`, and knows the `macos-26-intel` runner. |
 | [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions security | v1.34.0 | 2026-12-29 | A new `weak-keygen` audit, faster audits, and support for pre-commit configs. Fixes a crash on YAML tags and false positives in `template-injection` and `obfuscation`. |
